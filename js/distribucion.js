@@ -21,7 +21,9 @@
     caja.innerHTML = '<strong>Referencias históricas por departamento</strong>' +
       '<div><i class="geo-nivel-0"></i> Sin referencias en el catálogo</div>' +
       '<div><i class="geo-nivel-1"></i> 1 referencia</div>' +
-      '<div><i class="geo-nivel-2"></i> 2 o más referencias</div>' +
+      '<div><i style="background:#b99bd0"></i> 2–5 referencias</div>' +
+      '<div><i style="background:#8753a5"></i> 6–10 referencias</div>' +
+      '<div><i style="background:#512b70"></i> 11 o más referencias</div>' +
       '<small>Distribución administrativa, no ubicación de fósiles.</small>';
     L.DomEvent.disableClickPropagation(caja);
     return caja;
@@ -82,7 +84,7 @@
       if (dep) conteos.set(dep, (conteos.get(dep) || 0) + 1);
     });
 
-    const color = cantidad => cantidad >= 2 ? "#8753a5" : cantidad === 1 ? "#c59a57" : "#b7c8c4";
+    const color = cantidad => cantidad >= 11 ? "#512b70" : cantidad >= 6 ? "#8753a5" : cantidad >= 2 ? "#b99bd0" : cantidad === 1 ? "#c59a57" : "#b7c8c4";
     const poligonos = L.geoJSON(geojson, {
       style: feature => {
         const nombre = normalizar(feature.properties?.shapeName || feature.properties?.name);
@@ -117,6 +119,19 @@
       }
     });
 
+    const resumen = document.createElement("details");
+    resumen.className = "geo-resumen";
+    const encabezado = document.createElement("summary");
+    encabezado.textContent = "Estadísticas departamentales";
+    resumen.append(encabezado);
+    const filas = geojson.features.map(f => ({nombre:f.properties.shapeName, total:conteos.get(normalizar(f.properties.shapeName)) || 0})).sort((a,b)=>b.total-a.total || a.nombre.localeCompare(b.nombre,"es"));
+    const nota = document.createElement("p");
+    nota.textContent = `${filas.reduce((sum,f)=>sum+f.total,0)} referencias en ${filas.filter(f=>f.total>0).length} de ${filas.length} departamentos. Sin referencias no significa ausencia de fósiles.`;
+    resumen.append(nota);
+    const lista = document.createElement("ol");
+    filas.forEach(f=>{ const li=document.createElement("li"); li.textContent=`${f.nombre}: ${f.total}`; lista.append(li); });
+    resumen.append(lista);
+    aviso.after(resumen);
     controlCapas.addOverlay(poligonos, "Departamentos: referencias históricas");
     aviso.textContent = "Capa departamental disponible: ábrela desde el botón de capas del mapa.";
     aviso.classList.add("geo-capa-ok");
