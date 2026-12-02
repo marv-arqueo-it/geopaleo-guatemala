@@ -331,6 +331,9 @@ document.addEventListener("DOMContentLoaded", async () => {
           (!filtros.grupo?.value || registro.clasificacion?.grupo === filtros.grupo.value) &&
           (!filtros.estado?.value || registro.estadoVerificacion === filtros.estado.value);
       });
+      const seleccion = { ids: visibles.map(r => r.id), activo: Object.values(filtros).some(c => Boolean(c?.value)) };
+      document.geopaleoSeleccion = seleccion;
+      document.dispatchEvent(new CustomEvent("geopaleo:catalogo-filtrado", {detail: seleccion}));
       const paginas = Math.max(1, Math.ceil(visibles.length / porPagina));
       paginaActual = Math.min(paginaActual, paginas);
       const inicio = (paginaActual - 1) * porPagina;
