@@ -18,8 +18,8 @@
   const leyenda = L.control({ position: "bottomleft" });
   leyenda.onAdd = () => {
     const caja = L.DomUtil.create("div", "geopaleo-leyenda");
-    caja.innerHTML = '<strong>Referencias históricas por departamento</strong>' +
-      '<div><i class="geo-nivel-0"></i> Sin referencias en el catálogo</div>' +
+    caja.innerHTML = '<strong>Referencias documentales por departamento</strong>' +
+      '<div><i class="geo-nivel-0"></i> Sin referencias coincidentes</div>' +
       '<div><i class="geo-nivel-1"></i> 1 referencia</div>' +
       '<div><i style="background:#b99bd0"></i> 2–5 referencias</div>' +
       '<div><i style="background:#8753a5"></i> 6–10 referencias</div>' +
@@ -79,11 +79,16 @@
     }
 
     const conteos = new Map();
-    registros.filter(r => ["referencia_historica", "sin_verificar", "identificacion_discutida"].includes(r.estadoVerificacion)).forEach(r => {
+    function contar(seleccion) {
+    conteos.clear();
+    const ids = seleccion?.activo ? new Set(seleccion.ids) : null;
+    registros.filter(r => r.estadoVerificacion !== "demostrativo" && (!ids || ids.has(r.id))).forEach(r => {
       const dep = normalizar(r.ubicacion?.departamento);
       if (dep) conteos.set(dep, (conteos.get(dep) || 0) + 1);
     });
 
+    }
+    contar(document.geopaleoSeleccion);
     const color = cantidad => cantidad >= 11 ? "#512b70" : cantidad >= 6 ? "#8753a5" : cantidad >= 2 ? "#b99bd0" : cantidad === 1 ? "#c59a57" : "#b7c8c4";
     const poligonos = L.geoJSON(geojson, {
       style: feature => {
@@ -98,9 +103,10 @@
         const titulo = document.createElement("strong");
         titulo.textContent = nombre;
         const detalle = document.createElement("p");
+        capa.geoDetalle = detalle;
         detalle.textContent = n + " referencia(s) histórica(s) en el catálogo. El área resaltada no indica la ubicación exacta de hallazgos.";
         bloque.append(titulo, detalle);
-        if (n) {
+        {
           const enlace = document.createElement("a");
           enlace.href = "#catalogo";
           enlace.textContent = "Ver catálogo y filtrar por departamento";
@@ -112,6 +118,8 @@
             }
           });
           bloque.appendChild(enlace);
+          capa.geoEnlace = enlace;
+          enlace.hidden = !n;
         }
         capa.bindPopup(bloque, { maxWidth: 300 });
         capa.on("mouseover", () => capa.setStyle({ weight: 2.5, fillOpacity: .72 }));
@@ -131,8 +139,23 @@
     const lista = document.createElement("ol");
     filas.forEach(f=>{ const li=document.createElement("li"); li.textContent=`${f.nombre}: ${f.total}`; lista.append(li); });
     resumen.append(lista);
+    function actualizar(seleccion) {
+      contar(seleccion);
+      poligonos.eachLayer(capa => {
+        poligonos.resetStyle(capa);
+        const n = conteos.get(normalizar(capa.feature.properties.shapeName)) || 0;
+        capa.geoDetalle.textContent = `${n} referencia(s) documental(es) coincidentes. No indica ubicación exacta de hallazgos.`;
+        capa.geoEnlace.hidden = !n;
+      });
+      const actuales = filas.map(f=>({nombre:f.nombre,total:conteos.get(normalizar(f.nombre))||0})).sort((a,b)=>b.total-a.total||a.nombre.localeCompare(b.nombre,"es"));
+      nota.textContent = `${actuales.reduce((s,f)=>s+f.total,0)} referencias en ${actuales.filter(f=>f.total>0).length} de ${actuales.length} departamentos${seleccion?.activo?" (filtros activos)":""}. Cero referencias no significa ausencia de fósiles.`;
+      lista.replaceChildren();
+      actuales.forEach(f=>{const li=document.createElement("li");li.textContent=`${f.nombre}: ${f.total}`;lista.append(li);});
+    }
+    document.addEventListener("geopaleo:catalogo-filtrado", e=>actualizar(e.detail));
+    actualizar(document.geopaleoSeleccion);
     aviso.after(resumen);
-    controlCapas.addOverlay(poligonos, "Departamentos: referencias históricas");
+    controlCapas.addOverlay(poligonos, "Departamentos: referencias documentales");
     aviso.textContent = "Capa departamental disponible: ábrela desde el botón de capas del mapa.";
     aviso.classList.add("geo-capa-ok");
     // No activar automáticamente: conservar el mapa existente y evitar superposición.
