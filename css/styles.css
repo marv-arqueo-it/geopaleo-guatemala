@@ -363,3 +363,5 @@
 .geo-educacion-grid p{margin:0}
 .geo-educacion-fuente{font-size:.86rem;color:#5d6f74;margin-top:18px;line-height:1.6}
 @media(max-width:700px){.geo-educacion{padding:40px 18px}.geo-educacion-grid{grid-template-columns:1fr}}
+
+.geo-resumen{margin-top:12px;border-top:1px solid #dfe5e7;padding-top:12px;font-size:13px}.geo-resumen summary{cursor:pointer;font-weight:700;color:#223341}.geo-resumen p{color:#526473;font-size:12px}.geo-resumen ol{padding-left:24px;max-height:240px;overflow:auto}.geo-resumen li{padding:3px 0}.geo-resumen summary:focus-visible{outline:3px solid #9a6b2b;outline-offset:3px}
