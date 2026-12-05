@@ -316,6 +316,21 @@ document.addEventListener("DOMContentLoaded", async () => {
       opciones(filtros.municipio, disponibles);
       filtros.municipio.value = disponibles.includes(anterior) ? anterior : "";
     }
+    let resultadosExportables = [];
+    const exportar = elemento("button", "Exportar resultados CSV");
+    exportar.type = "button";
+    contador?.after(exportar);
+    exportar.addEventListener("click", () => {
+      const celda = valor => {
+        let t = String(valor ?? "");
+        if (/^[\s]*[=+@-]/.test(t) || /^[\t\r\n]/.test(t)) t = "'" + t;
+        return '"' + t.replace(/"/g, '""') + '"';
+      };
+      const filas = [["ID","Título","Departamento","Municipio","Grupo","Taxón","Período","Estado","Bibliografía"]];
+      resultadosExportables.forEach(r => filas.push([r.id,r.titulo,r.ubicacion?.departamento,r.ubicacion?.municipio,r.clasificacion?.grupo,r.clasificacion?.taxon,r.clasificacion?.periodoGeologico,r.estadoVerificacion,(r.documentacion?.referencias || []).map(f=>typeof f==="string"?f:[f.autores,f.anio,f.titulo,f.doi].filter(Boolean).join(" ")).join(" | ")]));
+      const url = URL.createObjectURL(new Blob(["\uFEFF"+filas.map(f=>f.map(celda).join(",")).join("\r\n")],{type:"text/csv;charset=utf-8"}));
+      const a = document.createElement("a"); a.href=url; a.download="geopaleo-referencias.csv"; document.body.append(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(url),1000);
+    });
     function renderizar() {
       const consulta = normalizar(filtros.texto?.value.trim());
       const visibles = registros.filter(registro => {
@@ -331,6 +346,8 @@ document.addEventListener("DOMContentLoaded", async () => {
           (!filtros.grupo?.value || registro.clasificacion?.grupo === filtros.grupo.value) &&
           (!filtros.estado?.value || registro.estadoVerificacion === filtros.estado.value);
       });
+      resultadosExportables = visibles.filter(r=>r.estadoVerificacion!=="demostrativo");
+      exportar.disabled = !resultadosExportables.length;
       const paginas = Math.max(1, Math.ceil(visibles.length / porPagina));
       paginaActual = Math.min(paginaActual, paginas);
       const inicio = (paginaActual - 1) * porPagina;
